@@ -1,0 +1,19 @@
+[project]
+name = "sjohnsonwebsite-github-io"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Samantha Johnson", email = "sjohnson4@babson.edu" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "marimo>=0.24.2",
+]
+
+[project.scripts]
+sjohnsonwebsite-github-io = "sjohnsonwebsite_github_io:main"
+
+[build-system]
+requires = ["uv_build>=0.12.11,<0.13.0"]
+build-backend = "uv_build"

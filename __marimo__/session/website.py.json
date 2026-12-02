@@ -1,0 +1,35 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.24.2",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "1d0db38904205bec4d6f6f6a1f6cec3e",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ekgO",
+      "code_hash": "b4bb24f0eace18d3f9a2e1a2c233ab5a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"samantha-johnson\">Samantha Johnson</h1>\n<h3 id=\"business-analytics-ai-economics-pyschology\">Business Analytics &amp; AI | Economics | Pyschology</h3>\n<span class=\"paragraph\">Welcome to my personal website!</span>\n<span class=\"paragraph\">I am currently pursuing my Master of Science in\nBusiness Analytics &amp; AI at Babson College. I graduated\nfrom Union College, where I studied Economics and\nPsychology and served as a captain of the women's\nlacrosse team.</span>\n<span class=\"paragraph\">I am passionate about using data and analytics\nto drive meaningful business decisions.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    }
+  ]
+}
