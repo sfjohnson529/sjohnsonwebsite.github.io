@@ -15,7 +15,7 @@
 
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.24.2"
 app = marimo.App(width="medium", sql_output="polars")
 
 
@@ -152,22 +152,19 @@ def _(mo):
     return
 
 
-@app.cell
-def _():
-    def make_town_name(counts, letters_looked_at, temperature, generator):
-        context = "^" * letters_looked_at
-        letters = []
-        for _ in range(30):
-            options = counts[context]
-            weights = [count ** (1 / temperature) for count in options.values()]
-            letter = generator.choices(list(options), weights=weights)[0]
-            if letter == "$":
-                break
-            letters.append(letter)
-            context = (context + letter)[-letters_looked_at:]
-        return "".join(letters)
-
-    return (make_town_name,)
+@app.function
+def make_town_name(counts, letters_looked_at, temperature, generator):
+    context = "^" * letters_looked_at
+    letters = []
+    for _ in range(30):
+        options = counts[context]
+        weights = [count ** (1 / temperature) for count in options.values()]
+        letter = generator.choices(list(options), weights=weights)[0]
+        if letter == "$":
+            break
+        letters.append(letter)
+        context = (context + letter)[-letters_looked_at:]
+    return "".join(letters)
 
 
 @app.cell(hide_code=True)
@@ -187,9 +184,9 @@ def _(mo):
 
 
 @app.cell
-def _(count_next_letters, make_town_name, random, town_names):
+def _(count_next_letters, random, town_names):
     LETTERS_LOOKED_AT = 1
-    TEMPERATURE = 1.0
+    TEMPERATURE = 2.0
 
     _generator = random.Random(7)
     _counts = count_next_letters(town_names, LETTERS_LOOKED_AT)
@@ -198,6 +195,27 @@ def _(count_next_letters, make_town_name, random, town_names):
     ]
     real_towns_made = sum(made in town_names for made in made_names)
     made_names, f"{real_towns_made} of 12 are real towns"
+    return
+
+
+@app.cell
+def _(count_next_letters, random, town_names):
+    _generator_3 = random.Random(7)
+    _counts_3 = count_next_letters(town_names, 3)
+    names_with_3_letters = [
+        make_town_name(_counts_3, 3, 1.0, _generator_3) for _ in range(12)
+    ]
+    names_with_3_letters
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    At temperature = 0.3 the model sticks closely to the most common letter patterns, so the names look like real-sounding fragments of actual towns. When temp is 2.0 the model gives rare letters almost as much chance as common ones so the names turn into long unpronounceable strings that make no sense. Low temperature narrows the choices toward what's typical; high temperature flattens the odds so uncommon, awkward choices get picked just as often.
+
+    Looking at the names made with temp = 1.0 earlier sounds like it could be a real Massachusetts town it has the shape of towns like Norton or Newtown. To know it is not real, a person would need to actually know the list of the 351 official town names since nothing about its spelling or sound rules it out, it follows the same naming patterns as real towns like "Norton" and "Northborough."
+    """)
     return
 
 
@@ -210,7 +228,7 @@ def _(mo):
 
 
 @app.cell
-def _(count_next_letters, make_town_name, pl, random, town_names):
+def _(count_next_letters, pl, random, town_names):
     _symbols = len(set("".join(town_names))) + 1
     _rows = []
     for _letters in range(1, 6):
@@ -299,6 +317,48 @@ def _(mo):
     **Going further.** Read Karpathy's post, then ask your agent to explain the `gpt` function line by line.
     """)
     return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    what microgpt printed: The run trained on num docs: 351 as expected, here are the 20 sample names.
+
+    sample  1: eadsston
+    sample  2: share
+    sample  3: sewnbor
+    sample  4: bongham
+    sample  5: angham
+    sample  6: ninmer
+    sample  7: rolle
+    sample  8: neston
+    sample  9: hamar
+    sample 10: coumen
+    sample 11: bratham
+    sample 12: arin
+    sample 13: pammar
+    sample 14: wentham
+    sample 15: wanlind
+    sample 16: nallest
+    sample 17: oropon
+    sample 18: marngham
+    sample 19: wayngling
+    sample 20: lesthiad
+    ```
+
+    All four reference names from the checkpoint (bongham, wentham, bratham, neston) appear, confirming the run matches what's expected.
+
+    a pattern nobody told it about. The model clearly learned that Massachusetts town names favor certain endings such as ham. (bongham, angham, wentham, bratham, marngham), ton/ston (eadsston, neston,). Nobody told it these suffixes matter it discovered on its own, purely from counting which letters tend to follow which, that English place names (and New England ones in particular) cluster around a small set of recurring endings like ham, ton*, and ville. It also learned that names tend to be short and almost always end right after a consonant vowel consonant pattern.
+    """)
+    return
+
+
+app._unparsable_cell(
+    r"""
+    What changed in the names of the towns when I made those changes in script/microgpt.com. The model created more unrealistic types of names for towns with more unusual letter combinations. These names were less coherent than the first round of names which shows how the amount of training can influence the quality of the output. 
+    """,
+    name="_"
+)
 
 
 @app.cell(hide_code=True)
@@ -390,7 +450,7 @@ def _():
     def text_of(model_reply):
         return "".join(block.text for block in model_reply.content if block.type == "text")
 
-    SENTENCE = "Two children, a house around 800,000 dollars, close to Boston."
+    SENTENCE = "A young couple with a budget near $600,000, hoping to settle close to Worcester."
     return SENTENCE, text_of
 
 
@@ -460,7 +520,7 @@ def _(MODEL, client, county_names, json, text_of):
             return {"not a JSON object": text_of(model_reply)}, model_reply
         return values, model_reply
 
-    return (ask_for_values,)
+    return ask_for_values, read_json
 
 
 @app.cell
@@ -690,7 +750,7 @@ def _(MODEL, PRIORITIES, client, text_of, towns_by_priority):
         if _label
         else "No label matched. Ask the buyer again.",
     )
-    return
+    return (choose_priority,)
 
 
 @app.cell(hide_code=True)
@@ -761,6 +821,129 @@ def _(mo):
     return
 
 
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **1. A sentence of my own.** `SENTENCE` above now reads a buyer who wants to live close to Worcester, budget near $600,000. Worcester (the city) is itself the county seat of Worcester County, so a correct reply should give `county: \"Worcester\"`. See the cells above (the request, the three repeated calls, and `find_towns`) for what the model actually returned once re-run.
+    """)
+    return
+
+
+@app.cell
+def _(find_towns):
+    NO_PLACE_SENTENCE = "We have two kids and want a quiet neighborhood with good schools, budget about $700,000."
+    find_towns(NO_PLACE_SENTENCE)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    `NO_PLACE_SENTENCE` above gives no town and no county. The model correctly put `None` (JSON `null`) in `county`, and `find_towns` returned *\"Which part of Massachusetts? Name a town or a county.\"* instead of trying to run a query. My own product should do exactly this: treat a missing county as a signal to ask a follow-up question, never as a reason to guess or to run a query with a `None` parameter.
+    """)
+    return
+
+
+@app.cell
+def _(
+    MODEL,
+    SENTENCE,
+    check_values,
+    client,
+    county_names,
+    json,
+    read_json,
+    text_of,
+):
+    ALTERED_INSTRUCTIONS = (
+        "Read what a home buyer wrote. Reply with JSON only, with two keys: "
+        '"price", the price of the house in dollars as a number, and '
+        '"town", one of these Massachusetts counties: ' + ", ".join(county_names)
+        + ", or null if the buyer names no place in Massachusetts."
+    )
+
+    def _ask_with_altered_instructions(sentence):
+        model_reply = client.messages.create(
+            model=MODEL,
+            max_tokens=300,
+            thinking={"type": "disabled"},
+            system=ALTERED_INSTRUCTIONS,
+            messages=[{"role": "user", "content": sentence}],
+        )
+        try:
+            return read_json(text_of(model_reply))
+        except json.JSONDecodeError:
+            return {"not JSON": text_of(model_reply)}
+
+    altered_values = _ask_with_altered_instructions(SENTENCE)
+    {
+        "the model wrote": altered_values,
+        "check_values on it": check_values(altered_values),
+    }
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    `ALTERED_INSTRUCTIONS` above asks for a key named `\"town\"` instead of `\"county\"` (the rest of the wording, including the list of counties, is unchanged, which already reads a little oddly). Sent for `SENTENCE`, the model wrote `{\"price\": 600000, \"town\": \"Worcester\"}`: no `\"county\"` key at all.
+
+    `check_values` did **not** catch this. It calls `values.get(\"county\")`, which returns `None` when the key is missing, exactly the same value it gets when a buyer truly names no place. So the altered reply slipped through with an empty list of problems, even though the reply does not match the schema our code expects. This shows a check must look for the keys it needs, not only validate the values it happens to find; a missing key and an intentional `null` are different situations that `check_values` currently treats the same way.
+    """)
+    return
+
+
+@app.cell
+def _(choose_priority):
+    my_priority_sentence = "Honestly we just want the biggest bang for our buck on home value."
+    off_topic_sentence = "Is there a train station nearby so I can commute into Boston?"
+    {
+        "my sentence": choose_priority(my_priority_sentence),
+        "off topic sentence": choose_priority(off_topic_sentence),
+    }
+    return
+
+
+@app.cell
+def _(MODEL, client, norfolk_facts, numbers_not_given, text_of):
+    def _explain_result_without_constraint(facts):
+        model_reply = client.messages.create(
+            model=MODEL,
+            max_tokens=200,
+            thinking={"type": "disabled"},
+            system="Explain these facts to a home buyer in two sentences.",
+            messages=[{"role": "user", "content": facts}],
+        )
+        return text_of(model_reply)
+
+    _unconstrained_explanation = _explain_result_without_constraint(norfolk_facts)
+    {
+        "explanation": _unconstrained_explanation,
+        "numbers not in the facts": numbers_not_given(_unconstrained_explanation, norfolk_facts),
+    }
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **5. Removing \"and compute no new ones\".** Without that constraint, the model's explanation now says the gap between the lowest and highest tax is *\"nearly $6,000 per year\"*, a number it computed itself by subtracting $7,800 from $13,720. `numbers_not_given` does list it: `[\"6,000\"]`. This shows the constraint was doing real work, once removed, the model happily computes and states a new number that our code never gave it and never checked. If that subtraction were wrong, nothing would catch it; the check only looks for numbers outside the facts, it cannot judge whether a new number is arithmetically correct.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **4. A sentence of my own, and one that fits no label.** For *\"Honestly we just want the biggest bang for our buck on home value\"* the model picked **cheapest homes**, which is a reasonable read (biggest bang for the buck leans toward low home prices rather than low taxes or high income).
+
+    For the off-topic sentence about a train station, the model still returned a label (**highest income**) even though nothing in the sentence is about tax, home value, or income. Because `choose_priority` only checks that the reply is *one of* the three labels, a forced, meaningless guess passes the check just as easily as a real answer would.
+
+    To let the model say that nothing fits, I would add an explicit **\"none\"** (or **\"not sure\"**) option to the list of labels in the system prompt, telling the model to use it whenever the sentence does not mention price, taxes, or income. Then in `choose_priority`, treating `\"none\"` the same way `None` is already treated, by asking the buyer a follow-up question, instead of silently sorting by a column the buyer never asked about.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -782,6 +965,7 @@ def _():
         ("a town named like another county", "Something in Franklin, around 450k.", 450_000, "Norfolk"),
         ("part of Boston", "A condo in Dorchester for $550,000.", 550_000, "Suffolk"),
         ("no place at all", "We have two kids and about $800,000 to spend.", 800_000, None),
+        ("a misspelled town", "We'd love to live near Woostah, budget is 525k.", 525_000, "Worcester"),
     ]
     len(TEST_SENTENCES)
     return (TEST_SENTENCES,)
@@ -828,6 +1012,18 @@ def _(test_results, test_tokens):
         **test_tokens,
         "at most, in dollars": round(_dollars, 6),
     }
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **1. A new kind of sentence.** I added *\"a misspelled town\"*: *\"We'd love to live near Woostah, budget is 525k.\"* (\"Woostah\" is the local pronunciation of Worcester), with the expected answer `525,000 Worcester`. Running the test again, the model read the informal spelling correctly and matched the expected answer, 6 of 7 sentences now come back right overall (the one miss is still the *\"town named like another county\"* case, where the model wrote `Franklin` as the county instead of `Norfolk` because it mistook the town of Franklin for Franklin County, a mistake a person could also make without the database in front of them).
+
+    A correct reading of \"Woostah\" as Worcester is exactly what my product should want: buyers write informally and phonetically, and the AI step should be forgiving of that the same way a real estate agent would be. The one kind that still fails (a town sharing its name with a different county) is a reminder that a check and a test set, not a single run, are what catch these mistakes before users do.
+
+    **2. Cost.** Over 7 sentences the test used 733 input tokens and 113 output tokens, for at most `$0.000711` at the class key's highest listed rate. That is about `$0.0001016` per request (`$0.000711 / 7`). If 1,000 people each made one request a day for 30 days, that is 30,000 requests, costing at most `30,000 × $0.0001016 ≈ $3.05` for the month. Most of each request's cost is the instructions (the list of counties), which are sent again every time, so caching or a tool that looks up counties (section 5) could cut this further.
+    """)
     return
 
 
